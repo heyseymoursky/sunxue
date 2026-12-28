@@ -1,0 +1,198 @@
+"""用 posts/NN.md（中文）和 posts/NN.en.md（英文）生成网页和 README。用法：python3 build.py"""
+import html, math, re
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+SITE, BASE = "https://heyseymoursky.github.io/sunxue", "/sunxue/"
+X_URL, REPO = "https://x.com/imseymourskye", "https://github.com/heyseymoursky/sunxue"
+AVATAR = "https://github.com/heyseymoursky.png?size=240"
+DATES = {"00": "2026-12-29"}  # 每篇的发布日期
+FONTS = ("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700"
+         "&family=Noto+Serif+SC:wght@400..700&family=ZCOOL+KuaiLe&display=swap")
+
+T = {
+    "zh": dict(code="zh-CN", base="", star="在 GitHub 上点 Star", series="孙学不如孙同学", all="全部文章", toc="本页目录",
+               prev="上一篇", next="下一篇", no="第 {} 篇", theme="切换浅色和深色", switch="中文",
+               intro="连载推文，孙宇晨 2016 年付费课《财富自由革命之路》"),
+    "en": dict(code="en", base="en/", star="Star on GitHub", series="Sunology Is No Match for Student Sun", all="All posts", toc="On this page",
+               prev="Previous", next="Next", no="No. {}", theme="Switch between light and dark", switch="English",
+               intro="A serialized thread on Justin Sun’s paid course from 2016, "
+                     "<em>The Revolutionary Road to Financial Freedom</em>."),
+}
+OTHER = {"zh": "en", "en": "zh"}
+
+
+def day(d, lang):
+    d = date.fromisoformat(d)
+    return f"{d.year} 年 {d.month} 月 {d.day} 日" if lang == "zh" else f"{d:%B} {d.day}, {d.year}"
+
+
+def inline(s):
+    s = html.escape(s, quote=False)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"\*(.+?)\*", r"<em>\1</em>", s)
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2">\1</a>', s)
+    return re.sub(r'(?<!["=>])(https?://[A-Za-z0-9\-._~/?#@!$&+,;=%]+)', lambda m: f'<a href="{m[1]}">{re.sub("(?<=[^/])/(?=[^/])", "/<wbr>", m[1])}</a>', s)
+
+
+def body(md):
+    """每一行就是一段，和推文里的换行一致。返回正文和小标题列表。"""
+    out, heads, kind = [], [], None
+    for line in md.splitlines():
+        line = line.strip()
+        new = "ul" if line.startswith("- ") else "blockquote" if line.startswith(">") else None
+        if kind != new and (line or new):
+            if kind: out.append(f"</{kind}>")
+            if new: out.append(f"<{new}>")
+            kind = new
+        if not line: continue
+        if new == "ul": out.append(f"<li>{inline(line[2:])}</li>")
+        elif new: out.append(f"<p>{inline(line[1:].strip())}</p>")
+        elif line.startswith("## "):
+            heads.append(line[3:])
+            out.append(f'<h2 id="s{len(heads)}">{inline(line[3:])}</h2>')
+        else: out.append(f"<p>{inline(line)}</p>")
+    if kind: out.append(f"</{kind}>")
+    return "\n".join(out), heads
+
+
+def puffs(ys, y=90):
+    """页面和天空交界的云边。"""
+    d, x = [f"M-60 {y}V{ys[0]}"], -60
+    for i, b in enumerate(ys[1:]):
+        nx = x + (190, 130, 230, 160, 210)[i % 5]
+        r = math.hypot(nx - x, b - ys[i]) * .72
+        d.append(f"A{r:.0f} {r:.0f} 0 0 1 {nx} {b}")
+        x = nx
+    return "".join(d) + f"V{y}Z"
+
+
+EDGE = ('<svg class="edge" viewBox="0 0 1600 80" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'
+        f'<path d="{puffs([58, 50, 56, 64, 54, 60, 66, 56, 50, 60, 54])}"/></svg>')
+
+
+def sun():
+    p = lambda r, a: f"{r * math.sin(a):.1f} {-r * math.cos(a):.1f}"
+    rays = "".join(f"M{p(31, a - .2)}L{p(45, a)}L{p(31, a + .2)}Z" for a in (math.tau * k / 10 for k in range(10)))
+    return f'<svg class="sun" viewBox="-50 -50 100 100" aria-hidden="true"><path d="{rays}"/><circle r="25"/></svg>'
+
+
+THEME = ("try{var t=localStorage.theme}catch(e){}"
+         "document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')")
+
+
+def page(path, lang, title, desc, main, kind, alt=None):
+    """alt：{语言: 路径}，有另一种语言的版本时才传。"""
+    t, url = T[lang], f"{SITE}/{path}"
+    e = lambda s: html.escape(re.sub(r"<[^>]+>|\*", "", s))
+    links = "".join(f'<link rel="alternate" hreflang="{T[l]["code"]}" href="{SITE}/{p}">\n' for l, p in (alt or {}).items())
+    switch = "".join(
+        f'<span aria-current="true" lang="{T[l]["code"]}">{T[l]["switch"]}</span>' if l == lang else
+        f'<a href="{BASE}{p}" hreflang="{T[l]["code"]}" lang="{T[l]["code"]}">{T[l]["switch"]}</a>' for l, p in (alt or {}).items())
+    f = ROOT / path / "index.html"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(f"""<!DOCTYPE html>
+<html lang="{t['code']}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{url}">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="{url}">
+{links}<link rel="icon" href="{BASE}icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{html.escape(FONTS)}">
+<link rel="stylesheet" href="{BASE}style.css">
+<script>{THEME}</script>
+<script src="{BASE}site.js" defer></script>
+</head>
+<body class="{kind}">
+<div class="bar"><a class="me" href="/"><img src="{AVATAR}" alt="" width="30" height="30">Seymour</a>
+<div class="tools">{f'<div class="langs">{switch}</div>' if switch else ''}<button id="theme" type="button" aria-label="{t['theme']}" title="{t['theme']}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z"/></svg></button></div></div>
+{main}
+<footer>{EDGE if kind == 'comic' else ''}<p><a href="{X_URL}">X</a><a href="{REPO}">{t['star']}</a></p></footer>
+</body>
+</html>
+""", encoding="utf-8")
+
+
+def load(lang):
+    out = {}
+    for f in sorted((ROOT / "posts").glob("[0-9][0-9].md" if lang == "zh" else "[0-9][0-9].en.md")):
+        head, md = f.read_text(encoding="utf-8").strip().split("\n", 1)
+        out[f.name[:2]] = {"date": DATES[f.name[:2]], "title": head.split("｜")[-1].strip(), "md": md}
+    return out
+
+
+POSTS = {l: load(l) for l in T}
+
+for lang, t in T.items():
+    o = OTHER[lang]
+    ocode, posts, nos = T[o]["code"], POSTS[lang], list(POSTS[lang])
+    for i, no in enumerate(nos):
+        p, twin = posts[no], POSTS[o].get(no)
+        text, heads = body(p["md"])
+        toc = "".join(f'<li><a href="#s{k}">{html.escape(h)}</a></li>' for k, h in enumerate(heads, 1))
+        near = [(nos[i - 1], "prev")] if i else []
+        near += [(nos[i + 1], "next")] if i + 1 < len(nos) else []
+        nav = "".join(f'<a href="{BASE}{t["base"]}{n}/"><small>{t[w]}</small>{html.escape(posts[n]["title"])}</a>' for n, w in near)
+        first = next(l for l in p["md"].splitlines() if l.strip() and not l.startswith("#"))
+        sub = f'<p class="sub" lang="{ocode}">{html.escape(twin["title"])}</p>' if twin else ""
+        ai = f'<span>AI-generated from the <a href="{BASE}{no}/" hreflang="zh-CN">Chinese original</a></span>' if lang == "en" else ""
+        page(f"{t['base']}{no}/", lang, f"{t['series']}｜{p['title']}" if lang == "zh" else f"{p['title']} | {t['series']}", first,
+             f"""<main class="post">
+<header><p class="series"><a href="{BASE}{t['base']}">{t['series']}</a></p>
+<h1>{html.escape(p['title'])}</h1>
+{sub}
+<p class="meta"><span>{t['no'].format(no)}</span><time datetime="{p['date']}">{day(p['date'], lang)}</time>{ai}</p></header>
+<details class="toc"><summary>{t['toc']}<span class="now"></span></summary><ol>{toc}</ol></details>
+<article>
+{text}
+</article>
+<nav>{nav}<a href="{BASE}{t['base']}">{t['all']}</a></nav>
+</main>""", "read", {l: f"{T[l]['base']}{no}/" for l in T if no in POSTS[l]})
+
+    items = "\n".join(
+        f'<li><a href="{BASE}{t["base"]}{no}/"><span class="no">{no}</span><span class="t">{html.escape(p["title"])}'
+        + (f'<small lang="{ocode}">{html.escape(POSTS[o][no]["title"])}</small>' if no in POSTS[o] else "")
+        + f'</span><time datetime="{p["date"]}">{day(p["date"], lang)}</time></a></li>' for no, p in posts.items())
+    page(t["base"], lang, t["series"], t["intro"], f"""<header class="sky"><div class="wrap">
+<h1 class="title" lang="zh-CN" aria-label="孙学不如孙同学">
+<span aria-hidden="true">孙{sun()}学<b>不如</b>孙同学</span>
+</h1>
+</div>{EDGE}</header>
+<main class="wrap">
+<p class="tagline" lang="en">{T['en']['series']}</p>
+<p class="intro">{t['intro']}</p>
+<ol class="list">
+{items}
+</ol>
+</main>""", "comic", {l: T[l]["base"] for l in T})
+
+index = "\n".join(f"- [{no} {p['title']}]({SITE}/{no}/)" + (f"（[English]({SITE}/en/{no}/)）" if no in POSTS["en"] else "")
+                  for no, p in POSTS["zh"].items())
+(ROOT / "README.md").write_text(f"""# {T['zh']['series']}
+
+{T['zh']['intro']}（内含 AI 生成的英文版）
+
+在线阅读：{SITE}/
+
+觉得有意思的话，欢迎点个 Star。
+
+## 目录
+
+{index}
+
+## Links
+
+- 推特：{X_URL}
+- 连载网站：{SITE}/
+- GitHub 仓库：{REPO}
+""", encoding="utf-8")
+print({l: len(p) for l, p in POSTS.items()})
