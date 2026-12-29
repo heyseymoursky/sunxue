@@ -1,12 +1,13 @@
 """用 posts/NN.md（中文）和 posts/NN.en.md（英文）生成网页和 README。用法：python3 build.py"""
-import html, math, re
+import hashlib, html, math, re
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-SITE, BASE = "https://heyseymoursky.github.io/sunxue", "/sunxue/"
+ORIGIN, BASE = "https://heyseymoursky.github.io", "/sunxue/"
+SITE = ORIGIN + "/sunxue"
 X_URL, REPO = "https://x.com/imseymourskye", "https://github.com/heyseymoursky/sunxue"
-AVATAR = "https://github.com/heyseymoursky.png?size=240"
+AVATAR = "https://github.com/heyseymoursky.png"
 DATES = {"00": "2026-12-29"}  # 每篇的发布日期
 FONTS = ("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700"
          "&family=Noto+Serif+SC:wght@400..700&family=ZCOOL+KuaiLe&display=swap")
@@ -14,13 +15,18 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..
 T = {
     "zh": dict(code="zh-CN", base="", star="在 GitHub 上点 Star", series="孙学不如孙同学", all="全部文章", toc="本页目录",
                prev="上一篇", next="下一篇", no="第 {} 篇", theme="切换浅色和深色", switch="中文",
-               intro="连载推文，孙宇晨 2016 年付费课《财富自由革命之路》"),
+               intro="连载推文，孙宇晨 2016 年付费课《财富自由革命之路》", note="<small>（内含 AI 生成的英文版）</small>"),
     "en": dict(code="en", base="en/", star="Star on GitHub", series="Sunology Is No Match for Student Sun", all="All posts", toc="On this page",
                prev="Previous", next="Next", no="No. {}", theme="Switch between light and dark", switch="English",
                intro="A serialized thread on Justin Sun’s paid course from 2016, "
-                     "<em>The Revolutionary Road to Financial Freedom</em>."),
+                     "<em>The Revolutionary Road to Financial Freedom</em>.", note=""),
 }
 OTHER = {"zh": "en", "en": "zh"}
+
+
+def asset(name):
+    """文件一变网址就变，读者不会拿到旧样式。"""
+    return f"{BASE}{name}?v={hashlib.md5((ROOT / name).read_bytes()).hexdigest()[:8]}"
 
 
 def day(d, lang):
@@ -82,15 +88,37 @@ THEME = ("try{var t=localStorage.theme}catch(e){}"
          "document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')")
 
 
-def page(path, lang, title, desc, main, kind, alt=None):
-    """alt：{语言: 路径}，有另一种语言的版本时才传。"""
-    t, url = T[lang], f"{SITE}/{path}"
+def tabs(lang, now):
+    """板块切换。主页和杂谈在另一个仓库 heyseymoursky.github.io。"""
+    names = {"zh": ("全部", T["zh"]["series"], "杂谈"), "en": ("All", "Sunology", "Blog")}[lang]
+    links = zip(("/", BASE + T[lang]["base"], "/blog/"), names)
+    return '<nav class="tabs">' + "".join(
+        f'<a href="{u}"{' aria-current="true"' if u == now else ''}>{n}</a>' for u, n in links) + "</nav>"
+
+
+def entry(url, title, sub, text, meta):
+    """列表里的一篇文章。"""
+    return (f'<li><a href="{url}"><h2>{html.escape(title)}{sub}</h2><p>{html.escape(text)}</p></a>'
+            f'<p class="meta">{meta}</p></li>')
+
+
+def lead(md):
+    """开头几句，列表里最多显示两行。"""
+    s = " ".join(l.strip().replace("*", "") for l in md.splitlines() if l.strip() and not l.startswith(("#", "- ")))
+    return re.sub(r"(?<=[。！？：…·”）]) ", "", s)[:200]
+
+
+def page(path, lang, title, desc, main, kind, alt=None, root=None, foot=None, head="", now=None):
+    """path 以 / 开头。alt：{语言: 路径}，有另一种语言的版本时才传。now：当前板块的路径。"""
+    t, url = T[lang], ORIGIN + path
     e = lambda s: html.escape(re.sub(r"<[^>]+>|\*", "", s))
-    links = "".join(f'<link rel="alternate" hreflang="{T[l]["code"]}" href="{SITE}/{p}">\n' for l, p in (alt or {}).items())
+    links = "".join(f'<link rel="alternate" hreflang="{T[l]["code"]}" href="{ORIGIN}{p}">\n' for l, p in (alt or {}).items())
     switch = "".join(
         f'<span aria-current="true" lang="{T[l]["code"]}">{T[l]["switch"]}</span>' if l == lang else
-        f'<a href="{BASE}{p}" hreflang="{T[l]["code"]}" lang="{T[l]["code"]}">{T[l]["switch"]}</a>' for l, p in (alt or {}).items())
-    f = ROOT / path / "index.html"
+        f'<a href="{p}" hreflang="{T[l]["code"]}" lang="{T[l]["code"]}">{T[l]["switch"]}</a>' for l, p in (alt or {}).items())
+    me = f'<a class="me" href="/"><img src="{AVATAR}?size=240" alt="" width="30" height="30">Seymour</a>{tabs(lang, now)}'
+    label, link = foot or (t["star"], REPO)
+    f = (root / path[1:] if root else ROOT / path.removeprefix(BASE)) / "index.html"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(f"""<!DOCTYPE html>
 <html lang="{t['code']}">
@@ -108,18 +136,34 @@ def page(path, lang, title, desc, main, kind, alt=None):
 {links}<link rel="icon" href="{BASE}icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{html.escape(FONTS)}">
-<link rel="stylesheet" href="{BASE}style.css">
-<script>{THEME}</script>
-<script src="{BASE}site.js" defer></script>
+<link rel="stylesheet" href="{asset('style.css')}">
+{head}<script>{THEME}</script>
+<script src="{asset('site.js')}" defer></script>
 </head>
 <body class="{kind}">
-<div class="bar"><a class="me" href="/"><img src="{AVATAR}" alt="" width="30" height="30">Seymour</a>
+<div class="bar">{me if kind == 'read' else '<span></span>'}
 <div class="tools">{f'<div class="langs">{switch}</div>' if switch else ''}<button id="theme" type="button" aria-label="{t['theme']}" title="{t['theme']}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z"/></svg></button></div></div>
 {main}
-<footer>{EDGE if kind == 'comic' else ''}<p><a href="{X_URL}">X</a><a href="{REPO}">{t['star']}</a></p></footer>
+<footer>{EDGE if kind == 'comic' else ''}<p><a href="{X_URL}">X</a><a href="{link}">{label}</a></p></footer>
 </body>
 </html>
 """, encoding="utf-8")
+
+
+def board(path, lang, title, desc, items, banner="", intro="", **kw):
+    """一个板块：头像、名字和板块切换固定不动，换的是横幅上的字和下面的文章。"""
+    name = "h1" if not banner else "p"
+    page(path, lang, title, desc, f"""<div class="sky">{f'<h1 class="title wrap" lang="zh-CN">{banner}</h1>' if banner else ''}{EDGE}</div>
+<main class="wrap">
+<header class="hello"><img src="{AVATAR}?size=460" alt="" width="184" height="184">
+<div><{name} class="name" lang="en">Seymour</{name}>
+<p lang="en">See More Sky</p></div></header>
+{tabs(lang, path)}
+{f'<p class="intro">{intro}</p>' if intro else ''}
+<ul class="list">
+{items}
+</ul>
+</main>""", "comic", **kw)
 
 
 def load(lang):
@@ -145,7 +189,7 @@ for lang, t in T.items():
         first = next(l for l in p["md"].splitlines() if l.strip() and not l.startswith("#"))
         sub = f'<p class="sub" lang="{ocode}">{html.escape(twin["title"])}</p>' if twin else ""
         ai = f'<span>AI-generated from the <a href="{BASE}{no}/" hreflang="zh-CN">Chinese original</a></span>' if lang == "en" else ""
-        page(f"{t['base']}{no}/", lang, f"{t['series']}｜{p['title']}" if lang == "zh" else f"{p['title']} | {t['series']}", first,
+        page(f"{BASE}{t['base']}{no}/", lang, f"{t['series']}｜{p['title']}" if lang == "zh" else f"{p['title']} | {t['series']}", first,
              f"""<main class="post">
 <header><p class="series"><a href="{BASE}{t['base']}">{t['series']}</a></p>
 <h1>{html.escape(p['title'])}</h1>
@@ -156,24 +200,15 @@ for lang, t in T.items():
 {text}
 </article>
 <nav>{nav}<a href="{BASE}{t['base']}">{t['all']}</a></nav>
-</main>""", "read", {l: f"{T[l]['base']}{no}/" for l in T if no in POSTS[l]})
+</main>""", "read", {l: f"{BASE}{T[l]['base']}{no}/" for l in T if no in POSTS[l]}, now=BASE + t["base"])
 
-    items = "\n".join(
-        f'<li><a href="{BASE}{t["base"]}{no}/"><span class="no">{no}</span><span class="t">{html.escape(p["title"])}'
-        + (f'<small lang="{ocode}">{html.escape(POSTS[o][no]["title"])}</small>' if no in POSTS[o] else "")
-        + f'</span><time datetime="{p["date"]}">{day(p["date"], lang)}</time></a></li>' for no, p in posts.items())
-    page(t["base"], lang, t["series"], t["intro"], f"""<header class="sky"><div class="wrap">
-<h1 class="title" lang="zh-CN" aria-label="孙学不如孙同学">
-<span aria-hidden="true">孙{sun()}学<b>不如</b>孙同学</span>
-</h1>
-</div>{EDGE}</header>
-<main class="wrap">
-<p class="tagline" lang="en">{T['en']['series']}</p>
-<p class="intro">{t['intro']}</p>
-<ol class="list">
-{items}
-</ol>
-</main>""", "comic", {l: T[l]["base"] for l in T})
+    sub = lambda no: f'<small lang="{ocode}">{html.escape(POSTS[o][no]["title"])}</small>' if no in POSTS[o] else ""
+    board(BASE + t["base"], lang, t["series"], t["intro"], "\n".join(
+        entry(f"{BASE}{t['base']}{no}/", p["title"], sub(no), lead(p["md"]),
+              f'<span>{t["no"].format(no)}</span><time datetime="{p["date"]}">{day(p["date"], lang)}</time>')
+        for no, p in posts.items()),
+        banner=f'<span role="img" aria-label="孙学不如孙同学">孙{sun()}学<b>不如</b>孙同学</span>', intro=t["intro"] + t["note"],
+        alt={l: BASE + T[l]["base"] for l in T})
 
 index = "\n".join(f"- [{no} {p['title']}]({SITE}/{no}/)" + (f"（[English]({SITE}/en/{no}/)）" if no in POSTS["en"] else "")
                   for no, p in POSTS["zh"].items())

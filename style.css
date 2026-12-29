@@ -1,4 +1,4 @@
-/* 连载目录（.comic）是漫画晚霞；文章页（.read）只留淡紫底色和衬线字，专心读字。 */
+/* 主页和各个板块（.comic）是漫画晚霞；文章页（.read）只留淡紫底色和衬线字，专心读字。 */
 :root {
   color-scheme: light;
   --paper: #faf8fc; --dusk: #f3e6f3; --text: #2b2531; --soft: #6b6176; --line: #e2dbe9; --link: #7b3587;
@@ -7,7 +7,7 @@
   --latin: Literata, Georgia, "Noto Serif SC", "Songti SC", serif;
   --comic: "ZCOOL KuaiLe", "Yuanti SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   --kai: "Kaiti SC", STKaiti, KaiTi, "Noto Serif SC", serif;
-  --cloud: max(2.25rem, 5vw);
+  --face: clamp(7.25rem, 30vw, 11.5rem); --cloud: max(2.25rem, 5vw);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -77,7 +77,10 @@ article blockquote:lang(en) { font-family: var(--latin); font-style: italic; fon
 .read footer { padding: 2.5rem 1.25rem; }
 .read footer p { display: flex; gap: 1.5rem; max-width: 38rem; margin: 0 auto; font-size: .9375rem; }
 .read footer a { color: var(--soft); }
+.read .tabs { display: none; }
+.read .tabs a[aria-current] { color: var(--text); font-weight: 600; }
 @media (min-width: 52rem) {
+  .read .tabs { display: flex; margin: 0 auto 0 1.5rem; }
   .post { display: grid; grid-template-columns: minmax(0, 38rem) 10.5rem; justify-content: center; align-content: start; column-gap: 2.5rem; max-width: none; padding-top: 4rem; }
   .post > * { grid-column: 1; }
   .post .toc { grid-column: 2; grid-row: 2 / span 2; align-self: start; top: 2rem; margin: 2rem 0 0; background: none; border: 0; font-size: .875rem; }
@@ -95,21 +98,27 @@ article blockquote:lang(en) { font-family: var(--latin); font-style: italic; fon
   .read footer p { max-width: 38rem; }
 }
 
-/* 连载目录：一条短短的漫画晚霞 */
+.plain.post { display: block; max-width: 40.5rem; }
+.plain + footer p { max-width: 38rem; }
+.plain ol { padding-left: 1.5em; }
+.plain li + li { margin-top: .5em; }
+.plain img { display: block; width: 100%; max-width: 26rem; height: auto; margin: 2.5rem auto 0; border-radius: 4px; }
+
+/* 主页和各个板块：一条短短的漫画晚霞 */
 .comic { background: var(--paper); }
 .comic .bar { position: absolute; inset: 0 0 auto; z-index: 1; color: var(--ink); }
 .comic .bar .langs :is(a, span) { color: var(--ink); }
 .wrap { width: 100%; max-width: 41rem; margin: 0 auto; padding: 0 1.25rem; }
 .sky {
-  position: relative; display: flex; align-items: center; min-height: clamp(12rem, 22vw, 17rem);
-  padding: 3.5rem 0 var(--cloud); background: #e27cc6 url(sky.svg) 78% bottom / cover;
+  position: relative; display: flex; align-items: flex-end; min-height: clamp(12rem, 9rem + 12vw, 15.125rem);
+  padding: 3rem 0 calc(var(--face) * .44 + .65rem); background: #e27cc6 url(sky.svg) 78% bottom / cover;
 }
 .edge { position: absolute; left: 0; bottom: -2px; width: 100%; height: var(--cloud); display: block; }
 .edge path { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
 
 /* 连载标题：“孙学”中间缺的“同”，位置上落了个太阳（Sun） */
 .title {
-  color: #fff; font: 400 clamp(2.6rem, 12.4vw, 5rem)/1.15 var(--comic); white-space: nowrap;
+  color: #fff; font: 400 clamp(2.6rem, 12.4vw, 4.25rem)/1.15 var(--comic); white-space: nowrap;
   -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill;
 }
 .title span { display: flex; align-items: center; }
@@ -118,19 +127,37 @@ article blockquote:lang(en) { font-family: var(--latin); font-style: italic; fon
 .sun * { fill: #ffd34d; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-.tagline { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 600; line-height: 1.5; }
-.intro { margin: .5rem 0 1.5rem; color: var(--soft); }
+/* 头像压在横幅边上，和 X 主页一样；各板块共用，切换时位置不动 */
+.hello { position: relative; display: flex; align-items: flex-end; gap: clamp(1rem, 4vw, 1.75rem); margin-top: calc(var(--face) * -.44); }
+.hello img { flex: none; width: var(--face); height: var(--face); border: 5px solid var(--ink); border-radius: 50%; background: #ab69cb; }
+.name { font-family: var(--latin); font-size: clamp(2.5rem, 11.4vw, 4.75rem); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.name + p { margin-top: .8rem; color: var(--soft); font-size: 1.125rem; font-style: italic; line-height: 1.5; }
+
+/* 板块切换 */
+.tabs { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+.tabs a { color: var(--soft); text-decoration: none; }
+.tabs a:hover { color: var(--link); }
+.comic .tabs { margin-top: 2rem; border-bottom: 1px solid var(--line); }
+.comic .tabs a { padding: .5rem 0; border-bottom: 3px solid transparent; margin-bottom: -1px; font-weight: 600; }
+.comic .tabs a[aria-current] { border-color: var(--link); color: var(--text); }
+
+/* 文章列表 */
+.intro { margin-top: 1.5rem; color: var(--soft); }
+.intro small { font-size: .875rem; }
 .list { list-style: none; padding: 0; }
-.list li { border-top: 1px solid var(--line); }
-.list li:last-child { border-bottom: 1px solid var(--line); }
-.list a { display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: baseline; padding: .9rem 0; color: inherit; text-decoration: none; }
-.no { color: var(--link); font-family: var(--latin); font-weight: 600; font-variant-numeric: tabular-nums; }
-.t { flex: 1; font-size: 1.1875rem; font-weight: 600; line-height: 1.6; }
-.t small { display: block; color: var(--soft); font-size: .875rem; font-weight: 400; }
-.t small:lang(en) { font-style: italic; }
-.list a:hover .t { color: var(--link); }
-@media (max-width: 30rem) { .list time { flex-basis: 100%; margin-left: 2.35rem; } }
-.list time { color: var(--soft); font-size: .875rem; white-space: nowrap; }
+.list li { padding: 1.5rem 0; }
+.list li + li { border-top: 1px solid var(--line); }
+.list li > a { color: inherit; text-decoration: none; }
+.list h2 { font-size: 1.375rem; }
+.list h2 small { margin-left: .75rem; color: var(--soft); font-size: .9375rem; font-weight: 400; }
+.list h2 small:lang(en) { font-style: italic; }
+.list a:hover h2 { color: var(--link); }
+.list a p { display: -webkit-box; margin-top: .35rem; overflow: hidden; color: var(--soft); line-height: 1.8; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.list .meta { margin-top: .5rem; padding: 0; border: 0; }
+.list .meta a { color: var(--link); text-decoration: none; }
+.list .meta a:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+
 .comic footer { position: relative; margin-top: calc(var(--cloud) + 2rem); padding: 0 1.25rem .7rem; background: var(--night); }
 .comic footer .edge { bottom: calc(100% - 2px); }
 .comic footer .edge path { fill: var(--night); }
