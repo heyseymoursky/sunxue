@@ -9,14 +9,15 @@ SITE = ORIGIN + "/sunxue"
 X_URL, REPO = "https://x.com/imseymourskye", "https://github.com/heyseymoursky/sunxue"
 AVATAR = "https://github.com/heyseymoursky.png"
 DATES = {"00": "2026-12-29"}  # 每篇的发布日期
+TWEETS = {"00": "https://x.com/imseymourskye/status/2137704728775754129"}  # 每篇的原推文，发布后再填
 FONTS = ("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700"
          "&family=Noto+Serif+SC:wght@400..700&family=ZCOOL+KuaiLe&display=swap")
 
 T = {
-    "zh": dict(code="zh-CN", base="", star="在 GitHub 上点 Star", series="孙学不如孙同学", all="全部文章", toc="本页目录",
+    "zh": dict(code="zh-CN", base="", star="在 GitHub 上点 Star", tweet="原推文", series="孙学不如孙同学", all="全部文章", toc="本页目录",
                prev="上一篇", next="下一篇", no="第 {} 篇", theme="切换浅色和深色", switch="中文",
                intro="连载推文，孙宇晨 2016 年付费课《财富自由革命之路》", note="<small>（内含 AI 生成的英文版）</small>"),
-    "en": dict(code="en", base="en/", star="Star on GitHub", series="Sunology Is No Match for Student Sun", all="All posts", toc="On this page",
+    "en": dict(code="en", base="en/", star="Star on GitHub", tweet="Original post on X", series="Sunology Is No Match for Student Sun", all="All posts", toc="On this page",
                prev="Previous", next="Next", no="No. {}", theme="Switch between light and dark", switch="English",
                intro="A serialized thread on Justin Sun’s paid course from 2016, "
                      "<em>The Revolutionary Road to Financial Freedom</em>.", note=""),
@@ -189,12 +190,13 @@ for lang, t in T.items():
         first = next(l for l in p["md"].splitlines() if l.strip() and not l.startswith("#"))
         sub = f'<p class="sub" lang="{ocode}">{html.escape(twin["title"])}</p>' if twin else ""
         ai = f'<span>AI-generated from the <a href="{BASE}{no}/" hreflang="zh-CN">Chinese original</a></span>' if lang == "en" else ""
+        tweet = f'<a href="{TWEETS[no]}">{t["tweet"]}</a>' if no in TWEETS else ""
         page(f"{BASE}{t['base']}{no}/", lang, f"{t['series']}｜{p['title']}" if lang == "zh" else f"{p['title']} | {t['series']}", first,
              f"""<main class="post">
 <header><p class="series"><a href="{BASE}{t['base']}">{t['series']}</a></p>
 <h1>{html.escape(p['title'])}</h1>
 {sub}
-<p class="meta"><span>{t['no'].format(no)}</span><time datetime="{p['date']}">{day(p['date'], lang)}</time>{ai}</p></header>
+<p class="meta"><span>{t['no'].format(no)}</span><time datetime="{p['date']}">{day(p['date'], lang)}</time>{tweet}{ai}</p></header>
 <details class="toc"><summary>{t['toc']}<span class="now"></span></summary><ol>{toc}</ol></details>
 <article>
 {text}
