@@ -21,10 +21,10 @@ KAI = ("https://cdn.jsdelivr.net/npm/lxgw-wenkai-gb-web@1.530.0/lxgwwenkaigb-reg
        "sha384-pD0b/VpUP2aIBAAuTLKtfTWz7EGd0WUbysmGwnQ9yAi5xI2QXQ4wjP/httGsssNI")
 
 T = {
-    "zh": dict(code="zh-CN", base="", star="在 GitHub 上点 Star", tweet="原推文", series="孙学不如孙同学", all="全部文章", toc="本页目录",
+    "zh": dict(code="zh-CN", base="", star="在 GitHub 上点 Star", tweet="原推文", series="孙学不如孙同学", all="全部文章", toc="本页目录", export="导出图片",
                prev="上一篇", next="下一篇", no="第 {} 篇", theme="切换浅色和深色", switch="中文",
                intro="连载推文，孙宇晨 2016 年付费课《财富自由革命之路》", note="<small>（内含 AI 生成的英文版）</small>"),
-    "en": dict(code="en", base="en/", star="Star on GitHub", tweet="Original post on X", series="Sunology Is No Match for Student Sun", all="All posts", toc="On this page",
+    "en": dict(code="en", base="en/", star="Star on GitHub", tweet="Original post on X", series="Sunology Is No Match for Student Sun", all="All posts", toc="On this page", export="Export images",
                prev="Previous", next="Next", no="No. {}", theme="Switch between light and dark", switch="English",
                intro="A serialized thread on Justin Sun’s paid course from 2016, "
                      "<em>The Revolutionary Road to Financial Freedom</em>.", note=""),
@@ -65,13 +65,35 @@ def inline(s):
     return re.sub(r'(?<!["=>])(https?://[A-Za-z0-9\-._~/?#@!$&+,;=%]+)', lambda m: f'<a href="{m[1]}">{re.sub("(?<=[^/])/(?=[^/])", "/<wbr>", m[1])}</a>', s)
 
 
-def cited(s):
-    """引用末尾的出处单独成行。"""
-    return re.sub(r"(\s*(?:——《[^》]+》|— “[^”]+”))$", r"<cite>\1</cite>", s)
+CLOSE, OPEN = "”’》）」】，。、；：", "“‘《（「【"
 
 
-def body(md):
+def tidy(s):
+    """标点排整齐，文字不变：引号只占半个字宽；两个标点挨着时，挤掉中间那半个字的空白；
+    “…” 与 “…” 这种标点和汉字之间手敲的空格不显示。用标签控制，各家浏览器效果一样。"""
+    def one(t):
+        out = ""
+        for i, c in enumerate(t):
+            a, b = t[i - 1:i], t[i + 1:i + 2]
+            if c == " " and a and b and (a in CLOSE and (b in OPEN or b >= "\u4e00") or b in OPEN and a >= "\u4e00"): out += '<i class="sp"> </i>'
+            elif c in "“”‘’": out += f'<i class="qm">{c}</i>'
+            elif b and (c in CLOSE and b in CLOSE + OPEN + "？！" or c in OPEN + "？！" and b in OPEN): out += f'<i class="half">{c}</i>'
+            elif not i and c in OPEN: out += f'<i class="edge-in">{c}</i>'
+            else: out += c
+        return out
+    bits = re.split(r"(<[^>]+>)", s)
+    return "".join(b if k % 2 else one(b) for k, b in enumerate(bits))
+
+
+def quoted(s):
+    """引用：末尾的出处单独成行；听众提问和孙宇晨的回答分开。"""
+    s = re.sub(r"(\s*(?:——《[^》]+》|— “[^”]+”))$", r"<cite>\1</cite>", s)
+    return re.sub(r"^(“[^”？?]*[？?] ?)((?:答：|Answer: ).*?)(?=<cite>|$)", r'<span class="ask">\1</span><span class="reply">\2</span>', s)
+
+
+def body(md, lang="zh"):
     """每一行就是一段，和推文里的换行一致。返回正文和小标题列表。"""
+    neat = tidy if lang == "zh" else str
     out, heads, kind = [], [], None
     for line in md.splitlines():
         line = line.strip()
@@ -81,12 +103,12 @@ def body(md):
             if new: out.append(f"<{new}>")
             kind = new
         if not line: continue
-        if new == "ul": out.append(f"<li>{inline(line[2:])}</li>")
-        elif new: out.append(f"<p>{cited(inline(line[1:].strip()))}</p>")
+        if new == "ul": out.append(f"<li>{neat(inline(line[2:]))}</li>")
+        elif new: out.append(f"<p>{neat(quoted(inline(line[1:].strip())))}</p>")
         elif line.startswith("## "):
             heads.append(line[3:])
-            out.append(f'<h2 id="s{len(heads)}">{inline(line[3:])}</h2>')
-        else: out.append(f"<p>{inline(line)}</p>")
+            out.append(f'<h2 id="s{len(heads)}">{neat(inline(line[3:]))}</h2>')
+        else: out.append(f"<p>{neat(inline(line))}</p>")
     if kind: out.append(f"</{kind}>")
     return "\n".join(out), heads
 
@@ -122,6 +144,17 @@ def tabs(lang, now):
     links = zip(("/", BASE + T[lang]["base"], "/blog/"), names)
     return '<nav class="tabs">' + "".join(
         f'<a href="{u}"{' aria-current="true"' if u == now else ''}>{n}</a>' for u, n in links) + "</nav>"
+
+
+BANNER = f'<span role="img" aria-label="孙学不如孙同学">孙{sun()}学<b>不如</b>孙同学</span>'
+
+
+def top(link, name, lang, banner=""):
+    """文章最上面一行：所属板块和“导出图片”按钮。banner 是图片封面横幅上的字，点按钮时才用到（见 shots.js）。"""
+    font = f' data-font="{html.escape(FONTS)}ZCOOL+KuaiLe&amp;text={quote("孙学不如同")}"' if banner else ""
+    words = f'<p class="title" lang="zh-CN">{banner}</p>' if banner else ""
+    return (f'<div class="series"><a href="{link}">{name}</a><button id="export" type="button" data-js="{asset("shots.js")}">{T[lang]["export"]}</button></div>'
+            f'<template id="cover"{font}>{words}{EDGE}</template>')
 
 
 def entry(url, title, sub, text, meta):
@@ -210,19 +243,19 @@ for lang, t in T.items():
     ocode, posts, nos = T[o]["code"], POSTS[lang], list(POSTS[lang])
     for i, no in enumerate(nos):
         p, twin = posts[no], POSTS[o].get(no)
-        text, heads = body(p["md"])
-        toc = "".join(f'<li><a href="#s{k}">{html.escape(h)}</a></li>' for k, h in enumerate(heads, 1))
+        text, heads = body(p["md"], lang)
+        toc = "".join(f'<li><a href="#s{k}">{tidy(html.escape(h)) if lang == "zh" else html.escape(h)}</a></li>' for k, h in enumerate(heads, 1))
         near = [(nos[i - 1], "prev")] if i else []
         near += [(nos[i + 1], "next")] if i + 1 < len(nos) else []
         nav = "".join(f'<a href="{BASE}{t["base"]}{n}/"><small>{t[w]}</small>{html.escape(posts[n]["title"])}</a>' for n, w in near)
         first = next(l for l in p["md"].splitlines() if l.strip() and not l.startswith("#"))
         sub = f'<p class="sub" lang="{ocode}">{html.escape(twin["title"])}</p>' if twin else ""
-        ai = f'<span>AI-generated from the <a href="{BASE}{no}/" hreflang="zh-CN">Chinese original</a></span>' if lang == "en" else ""
+        ai = f'<span class="ai">AI-generated from the <a href="{BASE}{no}/" hreflang="zh-CN">Chinese original</a></span>' if lang == "en" else ""
         tweet = f'<a href="{TWEETS[no]}">{t["tweet"]}</a>' if no in TWEETS else ""
         page(f"{BASE}{t['base']}{no}/", lang, f"{t['series']}｜{p['title']}" if lang == "zh" else f"{p['title']} | {t['series']}", first,
              f"""<main class="post">
-<header><p class="series"><a href="{BASE}{t['base']}">{t['series']}</a></p>
-<h1>{html.escape(p['title'])}</h1>
+<header>{top(BASE + t['base'], t['series'], lang, BANNER)}
+<h1>{tidy(html.escape(p['title'])) if lang == 'zh' else html.escape(p['title'])}</h1>
 {sub}
 <p class="meta"><span>{t['no'].format(no)}</span><time datetime="{p['date']}">{day(p['date'], lang)}</time>{tweet}{ai}</p></header>
 <details class="toc"><summary>{t['toc']}<span class="now"></span></summary><ol>{toc}</ol></details>
@@ -237,7 +270,7 @@ for lang, t in T.items():
         entry(f"{BASE}{t['base']}{no}/", p["title"], sub(no), lead(p["md"]),
               f'<span>{t["no"].format(no)}</span><time datetime="{p["date"]}">{day(p["date"], lang)}</time>')
         for no, p in posts.items()),
-        banner=f'<span role="img" aria-label="孙学不如孙同学">孙{sun()}学<b>不如</b>孙同学</span>', intro=t["intro"] + t["note"],
+        banner=BANNER, intro=t["intro"] + t["note"],
         alt={l: BASE + T[l]["base"] for l in T})
 
 index = "\n".join(f"- [{no} {p['title']}]({SITE}/{no}/)" + (f"（[English]({SITE}/en/{no}/)）" if no in POSTS["en"] else "")

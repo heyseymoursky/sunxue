@@ -8,7 +8,7 @@ document.getElementById("theme").onclick = () => {
 // 目录：标出当前一节；宽屏一直展开，窄屏点开后选完就收起
 const toc = document.querySelector(".toc");
 if (toc) {
-  const wide = matchMedia("(min-width: 52rem)");
+  const wide = matchMedia("(min-width: 56rem)");
   const fit = () => { toc.open = wide.matches; };
   fit(); wide.onchange = fit;
   const heads = [...document.querySelectorAll("article h2")];
@@ -27,3 +27,10 @@ if (toc) {
   addEventListener("keydown", e => { if (e.key === "Escape") fit(); });
   addEventListener("scroll", mark, { passive: true }); mark();
 }
+
+// 导出图片：点了才加载出图脚本
+const shot = document.getElementById("export");
+if (shot) shot.onclick = async () => {
+  shot.disabled = true;
+  try { await (await import(shot.dataset.js)).open(); } finally { shot.disabled = false; }
+};

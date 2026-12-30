@@ -41,34 +41,43 @@ time { font-variant-numeric: tabular-nums; }
 #theme svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.5; }
 #theme path { fill: currentColor; stroke: none; }
 
-/* 文章页 */
-.read { background: linear-gradient(var(--dusk), var(--paper) 24rem) no-repeat, var(--paper); }
-.post { width: 100%; max-width: 40.5rem; margin: 0 auto; padding: 3rem 1.25rem 0; }
-.series { font-size: .9375rem; }
+/* 文章页。--zi 是一个字的大小，--col 是正文宽度，取整数个字，每行刚好排满，左右都齐；
+   --out 是引用底色块比正文多出的边：手机上铺满屏幕 */
+.read { --zi: 1.0625rem; --max: 36; --col: min(100vw - 2.5rem, var(--max) * var(--zi)); --out: calc((100vw - var(--col)) / 2); overflow-x: clip; background: linear-gradient(var(--dusk), var(--paper) 17rem) no-repeat, var(--paper); }
+@supports (width: round(down, 1px, 1px)) { .read { --col: round(down, min(100vw - 2.5rem, var(--max) * var(--zi)), var(--zi)); } }
+.read .bar { padding-inline: var(--out); }
+.post { width: var(--col); margin: 0 auto; padding-top: 2.5rem; }
+.post, .shots { text-spacing-trim: space-all; }
+.series { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: .9375rem; }
+#export { flex: none; padding: .3rem .95rem; border: 1px solid currentColor; border-radius: 2rem; background: none; color: var(--link); font: 600 .875rem/1.5 var(--han); cursor: pointer; }
+#export:lang(en) { font-family: var(--latin); }
+#export:hover { background: var(--wash); }
+#export:disabled { opacity: .5; cursor: default; }
 .series a { color: var(--soft); }
-.post h1 { font-size: clamp(1.875rem, 7vw, 2.5rem); margin-top: .5rem; }
+.post h1 { font-size: clamp(2rem, 9vw, 2.75rem); font-weight: 700; line-height: 1.3; margin-top: .5rem; }
 .sub { color: var(--soft); font-size: 1.125rem; line-height: 1.6; }
 .sub:lang(en) { font-style: italic; }
 .meta { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: 1rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); color: var(--soft); font-size: .875rem; }
 /* 目录：窄屏吸在顶部，点开是浮层；宽屏固定在正文右侧 */
 .meta a { color: inherit; }
-.toc { position: sticky; top: 0; z-index: 2; margin: 0 -1.25rem; background: var(--paper); border-bottom: 1px solid var(--line); font-size: .9375rem; }
-.toc summary { display: flex; align-items: center; gap: .75rem; padding: .55rem 1.25rem; cursor: pointer; list-style: none; white-space: nowrap; }
+.toc { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--out)); background: var(--paper); border-bottom: 1px solid var(--line); font-size: .9375rem; }
+.toc summary { display: flex; align-items: center; gap: .75rem; padding: .55rem var(--out); cursor: pointer; list-style: none; white-space: nowrap; }
 .toc summary::-webkit-details-marker { display: none; }
 .toc summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin: -.25rem .15rem 0 auto; border: solid var(--soft); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .toc[open] summary::after { margin-top: .25rem; transform: rotate(225deg); }
 .now { overflow: hidden; color: var(--soft); text-overflow: ellipsis; }
-.toc ol { position: absolute; inset: 100% 0 auto; max-height: 70vh; overflow: auto; list-style: none; padding: .4rem 1.25rem .8rem; background: var(--paper); border-block: 1px solid var(--line); }
+.toc ol { position: absolute; inset: 100% 0 auto; max-height: 70vh; overflow: auto; list-style: none; padding: .4rem var(--out) .8rem; background: var(--paper); border-block: 1px solid var(--line); }
 .toc a { display: block; padding: .45rem 0; color: var(--soft); text-decoration: none; line-height: 1.6; }
 .toc a:hover, .toc a[aria-current] { color: var(--link); }
 .toc a[aria-current] { font-weight: 600; }
-article { margin-top: 2rem; }
+article { margin-top: 2rem; font-size: var(--zi); line-height: 1.9; }
 article > * + * { margin-top: 1.15em; }
-article p { text-align: justify; text-spacing-trim: trim-start; }
-article p:lang(en) { text-align: start; }
-article h2 { margin-top: 2.1em; color: var(--head); font-size: 1.5625rem; font-weight: 700; line-height: 1.45; scroll-margin-top: 4.25rem; }
+article p { text-align: justify; }
+article:lang(en) p { text-align: start; }
+article h2 { margin-top: 2.1em; color: var(--head); font-size: 1.5rem; font-weight: 700; line-height: 1.45; scroll-margin-top: 4.25rem; text-wrap: wrap; }
+article h2:lang(en) { text-wrap: balance; }
 article h2:first-child { margin-top: 0; }
-article h2 + * { margin-top: .7em; }
+article h2 + * { margin-top: .8em; }
 article strong { color: var(--head); font-weight: 700; }
 /* 中文没有斜体，斜体改用淡紫色底；手机和电脑看到的一样 */
 article em:lang(zh), article strong em { background: linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 94%, transparent 94%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -76,24 +85,41 @@ article em:lang(zh) { font-style: normal; }
 article ul { padding-left: 1.25em; }
 article li + li { margin-top: .4em; }
 article li::marker { color: var(--link); }
-/* 引用旧课原话：底色块里用楷体。底色向两边多出一截，字和正文左右对齐；手机上铺满屏幕 */
-article blockquote { margin-inline: -1.25rem; padding: 1.1rem 1.25rem; background: var(--wash); font-family: var(--kai); font-size: 1.125rem; line-height: 1.9; }
-article blockquote + blockquote { margin-top: 3px; }
-article blockquote:lang(en) { font-family: var(--latin); font-size: inherit; line-height: inherit; }
+/* 标点：引号占半个字，挨在一起的标点挤掉半个字，段首的《（ 顶格 */
+.qm, .half, .sp, .edge-in { font-style: inherit; }
+.qm { font-feature-settings: "halt"; }
+.half { margin-right: -.5em; }
+.edge-in { margin-left: -.5em; }
+.sp { font-size: 0; line-height: 0; }
+/* 引用旧课原话：底色块里用楷体，字和正文左右对齐。连着的几段合成一块，中间用细线隔开 */
+article blockquote { position: relative; margin-inline: calc(-1 * var(--out)); padding: 1.15em var(--out); background: var(--wash); font-family: var(--kai); }
+article blockquote + blockquote { margin-top: 0; }
+article blockquote + blockquote::before { content: ""; position: absolute; inset: 0 var(--out) auto; border-top: 1px solid var(--line); }
+article blockquote:lang(en) { font-family: var(--latin); }
+article blockquote .ask { display: block; margin-bottom: .35em; color: var(--link); }
+article blockquote .reply { display: block; }
 article cite { display: block; margin-top: .5rem; color: var(--soft); font: .9375rem/1.6 var(--han); text-align: end; }
+article cite:lang(zh) { margin-inline-end: -.5em; }
 article cite:lang(en) { font-family: var(--latin); }
 .post nav { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; align-items: end; margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .post nav a { text-decoration: none; }
 .post nav a:hover { text-decoration: underline; }
 .post nav small { display: block; color: var(--soft); font-size: .8125rem; line-height: 1.5; }
-.read footer { padding: 2.5rem 1.25rem; }
-.read footer p { display: flex; gap: 1.5rem; max-width: 38rem; margin: 0 auto; font-size: .9375rem; }
+.read footer { padding: 2.5rem 0; }
+.read footer p { display: flex; gap: 1.5rem; width: var(--col); margin: 0 auto; font-size: .9375rem; }
 .read footer a { color: var(--soft); }
 .read .tabs { display: none; }
 .read .tabs a[aria-current] { color: var(--text); font-weight: 600; }
-@media (min-width: 52rem) {
+@media (min-width: 42rem) {
+  .read { --zi: 1.125rem; --max: 34; --out: 1.5rem; }
+  article h2 { font-size: 1.625rem; }
+  article blockquote { border-radius: 6px; }
+  article blockquote:has(+ blockquote) { border-end-start-radius: 0; border-end-end-radius: 0; }
+  article blockquote + blockquote { border-start-start-radius: 0; border-start-end-radius: 0; }
+}
+@media (min-width: 56rem) {
   .read .tabs { display: flex; margin: 0 auto 0 1.5rem; }
-  .post { display: grid; grid-template-columns: minmax(0, 38rem) 10.5rem; justify-content: center; align-content: start; column-gap: 2.5rem; max-width: none; padding-top: 4rem; }
+  .post { display: grid; grid-template-columns: var(--col) 10.5rem; justify-content: center; align-content: start; column-gap: 2.75rem; width: auto; padding-top: 4rem; }
   .post > * { grid-column: 1; }
   .post .toc { grid-column: 2; grid-row: 2 / span 2; align-self: start; top: 2rem; margin: 2rem 0 0; background: none; border: 0; font-size: .875rem; }
   .toc summary { padding: 0 0 .4rem; font-weight: 600; pointer-events: none; }
@@ -101,19 +127,17 @@ article cite:lang(en) { font-family: var(--latin); }
   .toc ol { position: static; max-height: calc(100vh - 6rem); padding: 0; background: none; border: 0; }
   .toc a { padding: .25rem 0; }
   article h2 { scroll-margin-top: 1.5rem; }
-  article h2 { font-size: 1.6875rem; }
-  article blockquote { margin-inline: -1.5rem; padding: 1.25rem 1.5rem; border-radius: 6px; }
-  .read footer p { max-width: 51rem; }
+  .read footer p { width: calc(var(--col) + 13.25rem); }
 }
 @media (min-width: 72rem) {
-  .post { grid-template-columns: 11rem minmax(0, 38rem) 11rem; column-gap: 3.5rem; }
+  .post { grid-template-columns: 11rem var(--col) 11rem; column-gap: 3.5rem; }
   .post > * { grid-column: 2; }
   .post .toc { grid-column: 3; }
-  .read footer p { max-width: 38rem; }
+  .read footer p { width: var(--col); }
 }
 
-.plain.post { display: block; max-width: 40.5rem; }
-.plain + footer p { max-width: 38rem; }
+.plain.post { display: block; width: var(--col); }
+.plain + footer p { width: var(--col); }
 .plain ol { padding-left: 1.5em; }
 .plain li + li { margin-top: .5em; }
 .plain img { display: block; width: 100%; max-width: 26rem; height: auto; margin: 2.5rem auto 0; border-radius: 4px; }
@@ -178,3 +202,59 @@ article cite:lang(en) { font-family: var(--latin); }
 .comic footer .edge path { fill: var(--night); }
 .comic footer p { display: flex; gap: 1.5rem; max-width: 38.5rem; margin: 0 auto; font-size: .9375rem; }
 .comic footer a { color: #ffe3f1; }
+
+/* 导出图片：预览窗口 */
+.export { width: min(100vw - 1.5rem, 60rem); max-width: none; max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: var(--paper); color: var(--text); }
+.export::backdrop { background: rgb(35 10 46 / .55); }
+.export header { display: flex; align-items: center; gap: .9rem; padding: .8rem .75rem .8rem 1.25rem; }
+.export h2 { font-size: 1.125rem; }
+.export header p { color: var(--soft); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.export .close { width: 2.5rem; height: 2.5rem; margin-left: auto; padding: .6rem; border: 0; background: none; color: inherit; cursor: pointer; }
+.export .close svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.strip { display: flex; gap: .9rem; min-height: min(26rem, 58vh); padding: 1.1rem 1.25rem; overflow-x: auto; background: var(--wash); scroll-snap-type: x proximity; scroll-padding: 1.25rem; }
+.strip > * { flex: none; scroll-snap-align: start; }
+.strip img { display: block; width: auto; height: min(26rem, 58vh); border-radius: 4px; box-shadow: 0 1px 6px rgb(79 33 99 / .18); }
+.export footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1.25rem; }
+.export footer p { display: block; width: auto; max-width: none; margin: 0; color: var(--soft); font-size: .875rem; line-height: 1.6; }
+.export .save { flex: none; padding: .55rem 1.4rem; border: 0; border-radius: 2rem; background: var(--head); color: var(--paper); font: inherit; font-size: 1rem; font-weight: 600; line-height: 1.5; cursor: pointer; }
+.export .save:disabled { opacity: .45; cursor: default; }
+
+/* 导出的图片：每张 384×512，画的时候放大 4 倍。始终用浅色 */
+.shots {
+  --paper: #faf8fc; --text: #2b2531; --soft: #6b6176; --line: #e2dbe9; --link: #7b3587; --head: #4f2163; --wash: #f0e8f5; --mark: #ecd0ef;
+  --zi: 17px; --col: 340px; --out: 22px; --hang: 30px;
+  position: fixed; top: 0; left: -9999px; width: 384px; visibility: hidden; color: var(--text);
+}
+.shots:lang(en) { --zi: 15px; --hang: 24px; }
+.card { position: relative; width: 384px; height: 512px; overflow: hidden; padding: 26px 22px 0; background: var(--paper); }
+.card article { margin: 0; line-height: var(--hang); }
+.card article > * + * { margin-top: 16px; }
+.card article h2 { margin-top: 30px; font-size: 24px; line-height: 34px; }
+.card article h2:lang(en) { font-size: 21px; line-height: 28px; }
+.card article h2 + * { margin-top: 14px; }
+.card article > h2:first-child { margin-top: 0; }
+.card article blockquote, .card article blockquote + blockquote, .card article blockquote:has(+ blockquote) { padding-block: 18px; border-radius: 0; }
+.card article blockquote + blockquote { margin-top: 0; }
+.card article > blockquote:first-child { margin-top: -26px; padding-top: 26px; }
+.card article .ask { margin-bottom: 5px; }
+.card article cite { margin-top: 6px; font-size: 14.5px; line-height: 25px; }
+.card article :is(ol, ul) { padding-left: 26px; }
+.card article li + li { margin-top: 8px; }
+.card article img { display: block; height: auto; margin-inline: auto; }
+.cover { padding-top: 0; }
+.cover .sky { display: block; height: 214px; min-height: 0; margin: 0 -22px; padding: 46px 0 0; }
+.cover .sky:lang(en) { height: 184px; padding-top: 32px; }
+.cover .title { font-size: 43px; }
+.cover .title span { justify-content: center; }
+.cover .edge { height: 34px; }
+.cover .big { margin-top: 20px; font-weight: 700; line-height: 1.25; }
+.cover .sub { margin-top: 4px; font-size: 18px; line-height: 26px; }
+.cover .ai { display: block; margin-top: 2px; color: var(--soft); font-size: 13px; line-height: 20px; }
+.cover .ai a { color: inherit; }
+.cover article { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+/* 每张底部的标识 */
+.sign { position: absolute; inset: 460px 22px auto; padding: 10px 0 0 40px; border-top: 1px solid var(--line); color: var(--soft); font: 11px/15px var(--latin); }
+.sign img { position: absolute; top: 9px; left: 0; width: 31px; height: 31px; }
+.sign b { color: var(--text); font-size: 13px; font-weight: 700; }
+.sign span { margin-left: 7px; }
+.sign i { position: absolute; top: 10px; right: 0; font-size: 12px; font-style: normal; }
