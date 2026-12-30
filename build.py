@@ -8,7 +8,7 @@ ORIGIN, BASE = "https://heyseymoursky.github.io", "/sunxue/"
 SITE = ORIGIN + "/sunxue"
 X_URL, REPO = "https://x.com/imseymourskye", "https://github.com/heyseymoursky/sunxue"
 AVATAR = "https://github.com/heyseymoursky.png"
-DATES = {"00": "2026-12-29"}  # 每篇的发布日期
+DATES = {"00": "2026-12-29", "01": "2026-12-30"}  # 每篇的发布日期
 TWEETS = {"00": "https://x.com/imseymourskye/status/2137704728775754129"}  # 每篇的原推文，发布后再填
 FONTS = ("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700"
          "&family=Noto+Serif+SC:wght@400..700&family=ZCOOL+KuaiLe&display=swap")
@@ -37,6 +37,7 @@ def day(d, lang):
 
 def inline(s):
     s = html.escape(s, quote=False)
+    s = re.sub(r"\*\*\*(.+?)\*\*\*", r"<strong><em>\1</em></strong>", s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"\*(.+?)\*", r"<em>\1</em>", s)
     s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2">\1</a>', s)
@@ -49,7 +50,7 @@ def body(md):
     for line in md.splitlines():
         line = line.strip()
         new = "ul" if line.startswith("- ") else "blockquote" if line.startswith(">") else None
-        if kind != new and (line or new):
+        if kind != new and (line or new or kind == "blockquote"):  # 空行隔开的引用各自成段
             if kind: out.append(f"</{kind}>")
             if new: out.append(f"<{new}>")
             kind = new
@@ -104,8 +105,8 @@ def entry(url, title, sub, text, meta):
 
 
 def lead(md):
-    """开头几句，列表里最多显示两行。"""
-    s = " ".join(l.strip().replace("*", "") for l in md.splitlines() if l.strip() and not l.startswith(("#", "- ")))
+    """开头几句，列表里最多显示两行。引用的原话不算。"""
+    s = " ".join(l.strip().replace("*", "") for l in md.splitlines() if l.strip() and not l.startswith(("#", "- ", ">")))
     return re.sub(r"(?<=[。！？：…·”）]) ", "", s)[:200]
 
 

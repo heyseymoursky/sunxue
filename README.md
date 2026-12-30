@@ -9,6 +9,7 @@
 ## 目录
 
 - [00 连载说明](https://heyseymoursky.github.io/sunxue/00/)（[English](https://heyseymoursky.github.io/sunxue/en/00/)）
+- [01 孙割的认知基调](https://heyseymoursky.github.io/sunxue/01/)（[English](https://heyseymoursky.github.io/sunxue/en/01/)）
 
 ## Links
 
