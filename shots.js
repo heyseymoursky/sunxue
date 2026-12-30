@@ -128,24 +128,25 @@ function layout(root, atoms, cover, no) {
 
 /* ---------- 画图 ---------- */
 
-const baselines = new Map(); // 每种字体：字框顶部到基线的距离
-function baseline(cs, font, root) {
-  if (!baselines.has(font)) {
+const baselines = new Map(); // 每种字体：字框顶部到基线的距离。英文页里的中文字要按中文量
+function baseline(from, font, root) {
+  const lang = from.closest("[lang]").lang, key = lang + font;
+  if (!baselines.has(key)) {
     const el = root.appendChild(make("div", ""));
     el.style.cssText = "position:absolute;top:0;left:0;white-space:nowrap;line-height:2";
-    el.style.font = font; el.style.lineHeight = "2";
+    el.lang = lang; el.style.font = font; el.style.lineHeight = "2";
     el.innerHTML = '<span>字x</span><b style="display:inline-block;width:0;height:0"></b>';
     const r = document.createRange(); r.setStart(el.firstChild.firstChild, 1); r.setEnd(el.firstChild.firstChild, 2);
-    baselines.set(font, el.lastChild.getBoundingClientRect().bottom - r.getBoundingClientRect().top);
+    baselines.set(key, el.lastChild.getBoundingClientRect().bottom - r.getBoundingClientRect().top);
     el.remove();
   }
-  return baselines.get(font);
+  return baselines.get(key);
 }
 
 function drawText(ctx, node, at, root) {
   const cs = getComputedStyle(node.parentElement), size = parseFloat(cs.fontSize);
   if (!size || !node.data.trim()) return;
-  const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, base = baseline(cs, font, root);
+  const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, base = baseline(node.parentElement, font, root);
   const runs = [], range = document.createRange();
   let i = 0;
   for (const c of node.data) { // 西文按词画，汉字和标点一个一个画
@@ -210,7 +211,7 @@ function draw(ctx, el, at, art) {
     const range = document.createRange(); range.selectNodeContents(el);
     const q = range.getClientRects()[0], font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     ctx.font = font; ctx.textAlign = "right"; ctx.fillStyle = cs.getPropertyValue("--link");
-    ctx.fillText(el.parentElement.tagName === "OL" ? el.value + "." : "•", box.x - 12, q.top - at.top + baseline(cs, font, art.root));
+    ctx.fillText(el.parentElement.tagName === "OL" ? el.value + "." : "•", box.x - 12, q.top - at.top + baseline(el, font, art.root));
     ctx.textAlign = "left";
   }
   for (const n of el.childNodes) n.nodeType === 3 ? drawText(ctx, n, at, art.root) : n.nodeType === 1 && draw(ctx, n, at, art);

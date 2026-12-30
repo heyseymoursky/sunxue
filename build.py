@@ -26,7 +26,7 @@ T = {
                intro="连载推文，孙宇晨 2016 年付费课《财富自由革命之路》", note="<small>（内含 AI 生成的英文版）</small>"),
     "en": dict(code="en", base="en/", star="Star on GitHub", tweet="Original post on X", series="Sunology Is No Match for Student Sun", all="All posts", toc="On this page", export="Export images",
                prev="Previous", next="Next", no="No. {}", theme="Switch between light and dark", switch="English",
-               intro="A serialized thread on Justin Sun’s paid course from 2016, "
+               intro="A serialized thread on Yuchen Sun’s paid course from 2016, "
                      "<em>The Revolutionary Road to Financial Freedom</em>.", note=""),
 }
 OTHER = {"zh": "en", "en": "zh"}
