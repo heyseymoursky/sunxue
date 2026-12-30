@@ -17,7 +17,7 @@ if (toc) {
   let picked = -1; // 刚点过的一节：靠近页尾时滚不到顶，也要标对
   const mark = () => {
     const end = innerHeight + scrollY >= document.body.scrollHeight - 4;
-    const i = picked >= 0 ? picked : end ? heads.length - 1 : heads.findLastIndex(h => h.getBoundingClientRect().top < innerHeight * .3);
+    const i = picked >= 0 ? picked : end ? heads.length - 1 : heads.filter(h => h.getBoundingClientRect().top < innerHeight * .3).length - 1;
     links.forEach((a, k) => k === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
     now.textContent = i < 0 ? "" : links[i].textContent;
   };

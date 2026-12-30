@@ -2,6 +2,7 @@
 import hashlib, html, math, re
 from datetime import date
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).parent
 ORIGIN, BASE = "https://heyseymoursky.github.io", "/sunxue/"
@@ -13,8 +14,11 @@ TWEETS = {  # 每篇的原推文，发布后再填
     "00": "https://x.com/imseymourskye/status/2137704728775754129",
     "01": "https://x.com/imseymourskye/status/2138065796131930174",
 }
-FONTS = ("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700"
-         "&family=Noto+Serif+SC:wght@400..700&family=ZCOOL+KuaiLe&display=swap")
+FONTS = "https://fonts.googleapis.com/css2?display=swap&family="
+LATIN = FONTS + "Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700"
+# 引用用的楷体：霞鹜文楷 GB（大陆规范字形，OFL 许可）。谷歌字体里只有繁体版，“既”“没”“值”会显示成繁体写法
+KAI = ("https://cdn.jsdelivr.net/npm/lxgw-wenkai-gb-web@1.530.0/lxgwwenkaigb-regular/result.min.css",
+       "sha384-pD0b/VpUP2aIBAAuTLKtfTWz7EGd0WUbysmGwnQ9yAi5xI2QXQ4wjP/httGsssNI")
 
 T = {
     "zh": dict(code="zh-CN", base="", star="在 GitHub 上点 Star", tweet="原推文", series="孙学不如孙同学", all="全部文章", toc="本页目录",
@@ -33,6 +37,20 @@ def asset(name):
     return f"{BASE}{name}?v={hashlib.md5((ROOT / name).read_bytes()).hexdigest()[:8]}"
 
 
+def fonts(page):
+    """手机系统没有宋体和楷体，要跟着网页下载。宋体只取本页用到的字，每次最多取 500 个（再多谷歌会改发整套字体）。"""
+    plain = lambda s: "".join(c for c in html.unescape(re.sub(r"<[^>]+>", "", s)) if c.isprintable())
+    banner = plain("".join(re.findall(r'<h1 class="title.*?</h1>', page, re.S)))
+    quotes = plain("".join(re.findall(r"<blockquote>.*?</blockquote>", page, re.S)))
+    urls = [(LATIN, "")]
+    for name, chars in (("Noto+Serif+SC:wght@400..700", set(plain(page)) | set(map(chr, range(32, 127)))), ("ZCOOL+KuaiLe", set(banner))):
+        chars = "".join(sorted(chars))
+        urls += [(f"{FONTS}{name}&text={quote(chars[i:i + 500])}", "") for i in range(0, len(chars), 500)]
+    if re.search("[\u4e00-\u9fff]", quotes): urls.append((KAI[0], f' integrity="{KAI[1]}" crossorigin'))
+    # 先显示文字，字体到了再换上；连不上字体网站时也不会白屏
+    return "\n".join(f'<link rel="stylesheet" href="{html.escape(u)}"{more} media="print" onload="this.media=\'all\'">' for u, more in urls)
+
+
 def day(d, lang):
     d = date.fromisoformat(d)
     return f"{d.year} 年 {d.month} 月 {d.day} 日" if lang == "zh" else f"{d:%B} {d.day}, {d.year}"
@@ -47,6 +65,11 @@ def inline(s):
     return re.sub(r'(?<!["=>])(https?://[A-Za-z0-9\-._~/?#@!$&+,;=%]+)', lambda m: f'<a href="{m[1]}">{re.sub("(?<=[^/])/(?=[^/])", "/<wbr>", m[1])}</a>', s)
 
 
+def cited(s):
+    """引用末尾的出处单独成行。"""
+    return re.sub(r"(\s*(?:——《[^》]+》|— “[^”]+”))$", r"<cite>\1</cite>", s)
+
+
 def body(md):
     """每一行就是一段，和推文里的换行一致。返回正文和小标题列表。"""
     out, heads, kind = [], [], None
@@ -59,7 +82,7 @@ def body(md):
             kind = new
         if not line: continue
         if new == "ul": out.append(f"<li>{inline(line[2:])}</li>")
-        elif new: out.append(f"<p>{inline(line[1:].strip())}</p>")
+        elif new: out.append(f"<p>{cited(inline(line[1:].strip()))}</p>")
         elif line.startswith("## "):
             heads.append(line[3:])
             out.append(f'<h2 id="s{len(heads)}">{inline(line[3:])}</h2>')
@@ -139,9 +162,10 @@ def page(path, lang, title, desc, main, kind, alt=None, root=None, foot=None, he
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="{url}">
 {links}<link rel="icon" href="{BASE}icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="{html.escape(FONTS)}">
 <link rel="stylesheet" href="{asset('style.css')}">
+{fonts(title + ''.join(T[l]['switch'] for l in T) + me + label + main)}
 {head}<script>{THEME}</script>
 <script src="{asset('site.js')}" defer></script>
 </head>

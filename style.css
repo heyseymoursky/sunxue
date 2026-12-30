@@ -2,16 +2,18 @@
 :root {
   color-scheme: light;
   --paper: #faf8fc; --dusk: #f3e6f3; --text: #2b2531; --soft: #6b6176; --line: #e2dbe9; --link: #7b3587;
+  --head: #4f2163; --wash: #f0e8f5; --mark: #ecd0ef;
   --ink: #230a2e; --night: #7449b4;
   --han: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
   --latin: Literata, Georgia, "Noto Serif SC", "Songti SC", serif;
   --comic: "ZCOOL KuaiLe", "Yuanti SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --kai: "Kaiti SC", STKaiti, KaiTi, "Noto Serif SC", serif;
+  --kai: "LXGW WenKai GB", "Kaiti SC", STKaiti, KaiTi, "Noto Serif SC", serif;
   --face: clamp(7.25rem, 30vw, 11.5rem); --cloud: max(2.25rem, 5vw);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #1c1824; --dusk: #2a2036; --text: #e3dde9; --soft: #a59bb1; --line: #393145; --link: #d3a5da;
+  --head: #e6c9ec; --wash: #30263f; --mark: #5b3768;
 }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -61,15 +63,25 @@ time { font-variant-numeric: tabular-nums; }
 .toc a:hover, .toc a[aria-current] { color: var(--link); }
 .toc a[aria-current] { font-weight: 600; }
 article { margin-top: 2rem; }
-article > * + * { margin-top: 1.1em; }
-article h2 { margin-top: 2.2em; font-size: 1.375rem; scroll-margin-top: 4.25rem; }
+article > * + * { margin-top: 1.15em; }
+article p { text-align: justify; text-spacing-trim: trim-start; }
+article p:lang(en) { text-align: start; }
+article h2 { margin-top: 2.1em; color: var(--head); font-size: 1.5625rem; font-weight: 700; line-height: 1.45; scroll-margin-top: 4.25rem; }
 article h2:first-child { margin-top: 0; }
-article h2 + * { margin-top: .6em; }
+article h2 + * { margin-top: .7em; }
+article strong { color: var(--head); font-weight: 700; }
+/* 中文没有斜体，斜体改用淡紫色底；手机和电脑看到的一样 */
+article em:lang(zh), article strong em { background: linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 94%, transparent 94%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+article em:lang(zh) { font-style: normal; }
 article ul { padding-left: 1.25em; }
-article li::marker { color: var(--soft); }
-/* 引用旧课原话：按中文书的习惯用楷体、缩进 */
-article blockquote { padding: 0 0 0 1em; font-family: var(--kai); font-size: 1.125rem; }
-article blockquote:lang(en) { font-family: var(--latin); font-style: italic; font-size: inherit; }
+article li + li { margin-top: .4em; }
+article li::marker { color: var(--link); }
+/* 引用旧课原话：底色块里用楷体。底色向两边多出一截，字和正文左右对齐；手机上铺满屏幕 */
+article blockquote { margin-inline: -1.25rem; padding: 1.1rem 1.25rem; background: var(--wash); font-family: var(--kai); font-size: 1.125rem; line-height: 1.9; }
+article blockquote + blockquote { margin-top: 3px; }
+article blockquote:lang(en) { font-family: var(--latin); font-size: inherit; line-height: inherit; }
+article cite { display: block; margin-top: .5rem; color: var(--soft); font: .9375rem/1.6 var(--han); text-align: end; }
+article cite:lang(en) { font-family: var(--latin); }
 .post nav { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; align-items: end; margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .post nav a { text-decoration: none; }
 .post nav a:hover { text-decoration: underline; }
@@ -89,7 +101,8 @@ article blockquote:lang(en) { font-family: var(--latin); font-style: italic; fon
   .toc ol { position: static; max-height: calc(100vh - 6rem); padding: 0; background: none; border: 0; }
   .toc a { padding: .25rem 0; }
   article h2 { scroll-margin-top: 1.5rem; }
-  article blockquote { padding: 0 2em; }
+  article h2 { font-size: 1.6875rem; }
+  article blockquote { margin-inline: -1.5rem; padding: 1.25rem 1.5rem; border-radius: 6px; }
   .read footer p { max-width: 51rem; }
 }
 @media (min-width: 72rem) {
@@ -132,6 +145,7 @@ article blockquote:lang(en) { font-family: var(--latin); font-style: italic; fon
 .hello { position: relative; display: flex; align-items: flex-end; gap: clamp(1rem, 4vw, 1.75rem); margin-top: calc(var(--face) * -.44); }
 .hello img { flex: none; width: var(--face); height: var(--face); border: 5px solid var(--ink); border-radius: 50%; background: #ab69cb; }
 .name { font-family: var(--latin); font-size: clamp(2.5rem, 11.4vw, 4.75rem); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+@media (max-width: 22.4rem) { .name { font-size: 2rem; } }
 .name + p { margin-top: .8rem; color: var(--soft); font-size: 1.125rem; font-style: italic; line-height: 1.5; }
 
 /* 板块切换 */
@@ -149,8 +163,8 @@ article blockquote:lang(en) { font-family: var(--latin); font-style: italic; fon
 .list li { padding: 1.5rem 0; }
 .list li + li { border-top: 1px solid var(--line); }
 .list li > a { color: inherit; text-decoration: none; }
-.list h2 { font-size: 1.375rem; }
-.list h2 small { margin-left: .75rem; color: var(--soft); font-size: .9375rem; font-weight: 400; }
+.list h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; font-size: 1.375rem; }
+.list h2 small { color: var(--soft); font-size: .9375rem; font-weight: 400; }
 .list h2 small:lang(en) { font-style: italic; }
 .list a:hover h2 { color: var(--link); }
 .list a p { display: -webkit-box; margin-top: .35rem; overflow: hidden; color: var(--soft); line-height: 1.8; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
