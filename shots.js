@@ -1,8 +1,10 @@
 // 把当前文章切成一组 3:4 的图片，每张底部带 Seymour 的标识。点“导出图片”时才加载。
 // 先用网页自己的样式排好版（.card），再照着每个字的位置画到画布上，所以图片和网页是同一套字体和版式。
-const W = 384, H = 512, SCALE = 4, TOP = 26; // 每张 1536×2048
-const LIMIT = 450; // 正文最低到哪里，再往下是标识
-const AVATAR = "https://avatars.githubusercontent.com/u/374912386?s=160"; // heyseymoursky 的 GitHub 头像
+const W = 768, H = 1024, SCALE = 3, TOP = 48, COL = 680; // 每张 2304×3072
+const LIMIT = 912; // 正文最低到哪里，再往下是标识
+const MOST = 6; // 一篇最多几张
+const SKY = 1.7; // 封面横幅只有一条，天空按横幅的 1.7 倍高画，露出下半截
+const AVATAR = "https://avatars.githubusercontent.com/u/374912386?s=320"; // heyseymoursky 的 GitHub 头像
 const en = document.documentElement.lang === "en";
 const CLOSERS = /^[”’）》)]/, END = en ? /[.?!][”’)]*\s*$/ : /[。！？][”’）》]*\s*$/;
 const make = (tag, cls, html = "") => Object.assign(document.createElement(tag), { className: cls, innerHTML: html });
@@ -62,37 +64,63 @@ function compose(atoms) {
   return art;
 }
 
-function layout(root, atoms, cover) {
-  const add = cls => root.appendChild(make("section", "card " + cls));
-  const bottom = (card, el) => el.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
-  // 封面：晚霞横幅、标题，再放开头第一段；放不下就留到下一张
-  const first = add("cover"); first.append(...cover);
-  const n = atoms.length, line = en ? 24 : 30;
-  let start = atoms.findIndex(a => a.block !== atoms[0].block);
-  if (start < 0) start = n;
-  const intro = first.appendChild(compose(atoms.slice(0, start)));
-  if (bottom(first, intro) > LIMIT) { intro.remove(); start = 0; }
-  // 其余的每张尽量排满，少拆段落，不拆引用；小标题不落在最后一行
-  const test = add(""), best = Array(n + 1).fill(null);
-  best[n] = { cost: 0 };
-  for (let i = n - 1; i >= start; i--) for (let j = i + 1; j <= n; j++) {
-    const art = compose(atoms.slice(i, j)); test.replaceChildren(art);
-    const left = (LIMIT - bottom(test, art)) / line;
-    if (left < 0) break;
-    if (!best[j] || (j < n && (["h2", "ask"].includes(atoms[j - 1].kind) || atoms[j].kind === "cite"))) continue;
+// 每张尽量排满，少拆段落，不拆引用；小标题和冒号结尾的句子不落在最后一行。
+// 返回每张图到第几块为止，和最后一张空着多少（0 到 1）
+function paginate(first, test, atoms, line) {
+  const n = atoms.length, best = Array(n + 1).fill(null);
+  const fill = (card, i, j) => { const art = card.appendChild(compose(atoms.slice(i, j))), left = (LIMIT - bottom(card, art)) / line; art.remove(); return left; };
+  const cost = (left, j) => {
+    if (!best[j] || (j < n && (["h2", "ask"].includes(atoms[j - 1].kind) || atoms[j].kind === "cite" || /[：:]\s*$/.test(atoms[j - 1].nodes.map(x => x.textContent).join(""))))) return Infinity;
     const broken = j < n && atoms[j].block === atoms[j - 1].block && atoms[j].kind !== "li";
-    const cost = best[j].cost + (j < n ? left * left : left / 2) + (broken ? (atoms[j].kind === "p" ? 7 : 40) : 0);
-    if (!best[i] || cost < best[i].cost) best[i] = { cost, j };
+    return best[j].cost + 60 + (j < n ? left * left : left / 2) + (broken ? (atoms[j].kind === "p" ? 7 : 40) : 0);
+  };
+  const pick = (card, i) => {
+    for (let j = i + 1, left; j <= n && (left = fill(card, i, j)) >= 0; j++) { const c = cost(left, j); if (c < (best[i]?.cost ?? Infinity)) best[i] = { cost: c, j }; }
+  };
+  best[n] = { cost: 0 };
+  test.replaceChildren();
+  for (let i = n - 1; i > 0; i--) pick(test, i);
+  pick(first, 0); // 第一张上面有横幅和标题
+  if (!best[0]) return null;
+  const ends = [];
+  for (let i = 0; i < n; i = best[i].j) ends.push(best[i].j);
+  return { ends, empty: fill(test, ends.at(-2) ?? 0, n) * line / LIMIT };
+}
+
+// 字从大到小试，直到一篇不超过 MOST 张、最后一张也不是只剩几行；中文每行正好排满整数个字
+const SIZES = en ? [26, 25, 24, 23, 22, 21] : [25, 26, 27, 28, 29, 30].map(n => COL / n);
+const bottom = (card, el) => el.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
+
+function layout(root, atoms, cover, no) {
+  const first = root.appendChild(make("section", "card cover")), test = root.appendChild(make("section", "card"));
+  first.append(...cover);
+  const n = atoms.length, head = bottom(first, first.lastChild);
+  let best;
+  for (const zi of SIZES) {
+    root.style.setProperty("--zi", zi + "px");
+    const last = zi === SIZES[SIZES.length - 1], all = compose(atoms); test.replaceChildren(all);
+    if (!last && head + all.offsetHeight > MOST * LIMIT) continue; // 明显放不下，直接试下一号
+    const now = paginate(first, test, atoms, parseFloat(getComputedStyle(all).lineHeight));
+    if (now && (!best || now.ends.length < best.ends.length)) best = { ...now, zi };
+    if (best && best.ends.length <= MOST && best.empty < .7) break;
   }
+  if (!best) throw new Error("有一句话太长，一张图放不下");
+  root.style.setProperty("--zi", best.zi + "px");
   test.remove();
-  if (start < n && !best[start]) throw new Error("有一句话太长，一张图放不下");
-  for (let i = start; i < n; i = best[i].j) add("").append(compose(atoms.slice(i, best[i].j)));
+  let from = 0;
+  best.ends.forEach((to, k) => {
+    const card = k ? root.appendChild(make("section", "card")) : first, art = card.appendChild(compose(atoms.slice(from, to))); from = to;
+    for (const img of art.querySelectorAll("img")) { // 这一张还有空，配图就放大一些
+      const k = Math.min(COL / img.width, (img.height + LIMIT - bottom(card, art)) / img.height);
+      if (k > 1) Object.assign(img, { width: img.width * k, height: img.height * k });
+    }
+  });
   const cards = [...root.children], text = s => s.replace(/\s/g, "");
   if (text(cards.map(c => c.querySelector("article")?.textContent ?? "").join("")) !== text(atoms.flatMap(a => a.nodes.map(x => x.textContent)).join(""))) throw new Error("图片里的字和网页对不上");
-  // 标识：头像、名字、X 账号、这一篇的网址、第几张
+  // 标识：头像、名字、X 账号、这一篇的网址，右边是第几篇、第几张
   const url = document.querySelector("link[rel=canonical]").href.replace(/^https:\/\/|\/$/g, "");
   cards.forEach((c, k) => {
-    const foot = c.appendChild(make("div", "sign", `<img alt=""><p><b>Seymour</b><span>@imseymourskye</span></p><p class="url"></p><i>${k + 1} / ${cards.length}</i>`));
+    const foot = c.appendChild(make("div", "sign", `<img alt=""><p><b>Seymour</b><span>@imseymourskye</span></p><p class="url"></p><div class="no">${no}<br><i>${k + 1} / ${cards.length}</i></div>`));
     foot.querySelector(".url").textContent = url;
   });
   return cards;
@@ -161,7 +189,7 @@ function draw(ctx, el, at, art) {
   const scoped = f => { ctx.save(); f(); ctx.restore(); };
   if (el.classList.contains("sky")) scoped(() => {
     ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
-    const w = 1600 * box.h / 440; ctx.drawImage(art.sky, box.x + (box.w - w) * .78, box.y, w, box.h);
+    const h = box.h * SKY, w = 1600 * h / 440; ctx.drawImage(art.sky, box.x + (box.w - w) * .86, box.y + box.h - h, w, h); // 横幅很矮，只取天空的下半截
   });
   else if (!/^rgba\(.*, 0\)$|^transparent$/.test(cs.backgroundColor)) { ctx.fillStyle = cs.backgroundColor; ctx.fillRect(box.x, box.y, box.w, box.h); }
   if (el.tagName === "EM" && cs.backgroundImage !== "none") { // 强调的淡紫底色
@@ -170,7 +198,7 @@ function draw(ctx, el, at, art) {
   }
   const rule = parseFloat(cs.borderTopWidth);
   if (rule && cs.borderTopStyle === "solid") { ctx.fillStyle = cs.borderTopColor; ctx.fillRect(box.x, box.y, box.w, rule); }
-  if (el.matches("blockquote + blockquote")) { ctx.fillStyle = cs.getPropertyValue("--line"); ctx.fillRect(22, box.y, W - 44, 1); }
+  if (el.matches("blockquote + blockquote")) { ctx.fillStyle = cs.getPropertyValue("--line"); ctx.fillRect(44, box.y, COL, 1.5); }
   if (el.tagName === "IMG") return scoped(() => {
     const face = el.closest(".sign");
     if (face) { ctx.beginPath(); ctx.arc(box.x + box.w / 2, box.y + box.h / 2, box.w / 2, 0, Math.PI * 2); ctx.clip(); }
@@ -182,7 +210,7 @@ function draw(ctx, el, at, art) {
     const range = document.createRange(); range.selectNodeContents(el);
     const q = range.getClientRects()[0], font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     ctx.font = font; ctx.textAlign = "right"; ctx.fillStyle = cs.getPropertyValue("--link");
-    ctx.fillText(el.parentElement.tagName === "OL" ? el.value + "." : "•", box.x - 7, q.top - at.top + baseline(cs, font, art.root));
+    ctx.fillText(el.parentElement.tagName === "OL" ? el.value + "." : "•", box.x - 12, q.top - at.top + baseline(cs, font, art.root));
     ctx.textAlign = "left";
   }
   for (const n of el.childNodes) n.nodeType === 3 ? drawText(ctx, n, at, art.root) : n.nodeType === 1 && draw(ctx, n, at, art);
@@ -200,21 +228,21 @@ async function render(tell) {
     }
     const page = document.querySelector(".post"), source = page.querySelector("article").cloneNode(true);
     // 先取图片：头像、天空、正文配图
-    const svg = await (await fetch(new URL("sky.svg", import.meta.url))).text(), tall = 214 * SCALE;
+    const svg = await (await fetch(new URL("sky.svg", import.meta.url))).text(), tall = 150 * SKY * SCALE;
     const art = { root, images: new Map() };
     [art.sky, art.face] = await Promise.all([
       picture("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", `<svg width="${Math.round(1600 * tall / 440)}" height="${tall}" `))), picture(AVATAR, true)]);
     for (const img of source.querySelectorAll("img")) {
       const real = await picture(img.src); art.images.set(img.src, real);
-      const k = Math.min(1, 340 / real.naturalWidth, (LIMIT - TOP - 6) / real.naturalHeight);
+      const k = Math.min(COL / real.naturalWidth, LIMIT * .45 / real.naturalHeight);
       Object.assign(img, { width: Math.round(real.naturalWidth * k), height: Math.round(real.naturalHeight * k), loading: "eager" });
     }
     // 等字体到齐再量尺寸。字体网站连不上时最多等一会儿，用系统字体出图
     const atoms = cut(source), title = make("h1", "big", page.querySelector("h1").innerHTML);
-    title.style.fontSize = en ? "31px" : Math.max(30, Math.min(340 / title.textContent.length, 68)) + "px";
-    const cover = [make("div", "sky", banner.innerHTML), title, ...[...page.querySelectorAll(".sub, .ai")].map(x => x.cloneNode(true))];
+    title.style.fontSize = en ? "52px" : Math.max(48, Math.min(COL / title.textContent.length, 76)) + "px";
+    const no = banner.dataset.no, cover = [make("div", "sky", banner.innerHTML), make("p", "no", no), title, ...[...page.querySelectorAll(".sub, .ai")].map(x => x.cloneNode(true))];
     root.append(make("section", "card cover"), make("section", "card"));
-    root.firstChild.append(...cover); root.lastChild.append(compose(atoms), make("div", "sign", "<p><b>Seymour</b><span>@0123456789 / </span></p>"));
+    root.firstChild.append(...cover); root.lastChild.append(compose(atoms), make("div", "sign", `<p><b>Seymour</b><span>@0123456789 / </span></p><div class="no">${no}</div>`));
     const need = new Map(); // 每种字体用到的字
     for (const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); walk.nextNode();) {
       const cs = getComputedStyle(walk.currentNode.parentElement), f = `${cs.fontStyle} ${cs.fontWeight} 17px ${cs.fontFamily}`;
@@ -224,15 +252,16 @@ async function render(tell) {
     await wait(document.fonts.ready, 8000);
     root.replaceChildren();
 
-    const cards = layout(root, atoms, cover), files = [];
+    const cards = layout(root, atoms, cover, no), files = [];
     const canvas = Object.assign(document.createElement("canvas"), { width: W * SCALE, height: H * SCALE }), ctx = canvas.getContext("2d");
     canvas.lang = root.lang; if ("lang" in ctx) ctx.lang = root.lang; // 破折号等按中文字形画
     const name = "Seymour-" + location.pathname.split("/").filter(Boolean).join("-");
     for (const [k, card] of cards.entries()) {
       ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
       draw(ctx, card, card.getBoundingClientRect(), art);
-      const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
-      files.push(new File([blob], `${name}-${String(k + 1).padStart(2, "0")}.png`, { type: "image/png" }));
+      let blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+      if (blob.size > 4.5e6) blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", .94)); // 有照片的那张会很大，X 每张最多 5 MB
+      files.push(new File([blob], `${name}-${String(k + 1).padStart(2, "0")}.${blob.type === "image/png" ? "png" : "jpg"}`, { type: blob.type }));
       tell(k + 1, cards.length);
     }
     return files;
@@ -277,7 +306,7 @@ async function save(files) {
     try { return await navigator.share({ files }); } catch (e) { if (e.name === "AbortError") return; }
   }
   if (touch) for (const f of files) { download(f, f.name); await new Promise(r => setTimeout(r, 400)); } // 有的安卓浏览器一次最多分享 10 张，改成逐张下载
-  else download(await zip(files), files[0].name.replace(/-\d+\.png$/, ".zip"));
+  else download(await zip(files), files[0].name.replace(/-\d+\.\w+$/, ".zip"));
 }
 
 /* ---------- 预览窗口 ---------- */

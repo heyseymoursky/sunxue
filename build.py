@@ -80,7 +80,7 @@ def tidy(s):
             elif b and (c in CLOSE and b in CLOSE + OPEN + "？！" or c in OPEN + "？！" and b in OPEN): out += f'<i class="half">{c}</i>'
             elif not i and c in OPEN: out += f'<i class="edge-in">{c}</i>'
             else: out += c
-        return out
+        return re.sub(r"([\u4e00-\u9fff])(·{3}|…+)", r'<span class="dots">\1\2</span>', out)  # 省略号不单独掉到下一行
     bits = re.split(r"(<[^>]+>)", s)
     return "".join(b if k % 2 else one(b) for k, b in enumerate(bits))
 
@@ -149,12 +149,12 @@ def tabs(lang, now):
 BANNER = f'<span role="img" aria-label="孙学不如孙同学">孙{sun()}学<b>不如</b>孙同学</span>'
 
 
-def top(link, name, lang, banner=""):
-    """文章最上面一行：所属板块和“导出图片”按钮。banner 是图片封面横幅上的字，点按钮时才用到（见 shots.js）。"""
+def top(link, name, lang, no, banner=""):
+    """文章最上面一行：所属板块和“导出图片”按钮。no（第几篇）和 banner（封面横幅上的字）印在图片上，点按钮时才用到（见 shots.js）。"""
     font = f' data-font="{html.escape(FONTS)}ZCOOL+KuaiLe&amp;text={quote("孙学不如同")}"' if banner else ""
     words = f'<p class="title" lang="zh-CN">{banner}</p>' if banner else ""
     return (f'<div class="series"><a href="{link}">{name}</a><button id="export" type="button" data-js="{asset("shots.js")}">{T[lang]["export"]}</button></div>'
-            f'<template id="cover"{font}>{words}{EDGE}</template>')
+            f'<template id="cover" data-no="{no}"{font}>{words}{EDGE}</template>')
 
 
 def entry(url, title, sub, text, meta):
@@ -254,7 +254,7 @@ for lang, t in T.items():
         tweet = f'<a href="{TWEETS[no]}">{t["tweet"]}</a>' if no in TWEETS else ""
         page(f"{BASE}{t['base']}{no}/", lang, f"{t['series']}｜{p['title']}" if lang == "zh" else f"{p['title']} | {t['series']}", first,
              f"""<main class="post">
-<header>{top(BASE + t['base'], t['series'], lang, BANNER)}
+<header>{top(BASE + t['base'], t['series'], lang, t['no'].format(no), BANNER)}
 <h1>{tidy(html.escape(p['title'])) if lang == 'zh' else html.escape(p['title'])}</h1>
 {sub}
 <p class="meta"><span>{t['no'].format(no)}</span><time datetime="{p['date']}">{day(p['date'], lang)}</time>{tweet}{ai}</p></header>

@@ -91,6 +91,7 @@ article li::marker { color: var(--link); }
 .half { margin-right: -.5em; }
 .edge-in { margin-left: -.5em; }
 .sp { font-size: 0; line-height: 0; }
+.dots { white-space: nowrap; }
 /* 引用旧课原话：底色块里用楷体，字和正文左右对齐。连着的几段合成一块，中间用细线隔开 */
 article blockquote { position: relative; margin-inline: calc(-1 * var(--out)); padding: 1.15em var(--out); background: var(--wash); font-family: var(--kai); }
 article blockquote + blockquote { margin-top: 0; }
@@ -219,42 +220,44 @@ article cite:lang(en) { font-family: var(--latin); }
 .export .save { flex: none; padding: .55rem 1.4rem; border: 0; border-radius: 2rem; background: var(--head); color: var(--paper); font: inherit; font-size: 1rem; font-weight: 600; line-height: 1.5; cursor: pointer; }
 .export .save:disabled { opacity: .45; cursor: default; }
 
-/* 导出的图片：每张 384×512，画的时候放大 4 倍。始终用浅色 */
+/* 导出的图片：每张 768×1024，画的时候放大 3 倍。始终用浅色。--zi 由 shots.js 按篇幅定 */
 .shots {
   --paper: #faf8fc; --text: #2b2531; --soft: #6b6176; --line: #e2dbe9; --link: #7b3587; --head: #4f2163; --wash: #f0e8f5; --mark: #ecd0ef;
-  --zi: 17px; --col: 340px; --out: 22px; --hang: 30px;
-  position: fixed; top: 0; left: -9999px; width: 384px; visibility: hidden; color: var(--text);
+  --zi: 26px; --col: 680px; --out: 44px;
+  position: fixed; top: 0; left: -9999px; width: 768px; visibility: hidden; color: var(--text);
 }
-.shots:lang(en) { --zi: 15px; --hang: 24px; }
-.card { position: relative; width: 384px; height: 512px; overflow: hidden; padding: 26px 22px 0; background: var(--paper); }
-.card article { margin: 0; line-height: var(--hang); }
-.card article > * + * { margin-top: 16px; }
-.card article h2 { margin-top: 30px; font-size: 24px; line-height: 34px; }
-.card article h2:lang(en) { font-size: 21px; line-height: 28px; }
-.card article h2 + * { margin-top: 14px; }
+.card { position: relative; width: 768px; height: 1024px; overflow: hidden; padding: 48px 44px 0; background: var(--paper); }
+.card article { margin: 0; line-height: 1.72; }
+.card article:lang(en) { line-height: 1.5; }
+.card article > * + * { margin-top: .8em; }
+.card article h2 { margin-top: 1.15em; font-size: 1.27em; line-height: 1.4; }
+.card article h2 + * { margin-top: .5em; }
 .card article > h2:first-child { margin-top: 0; }
-.card article blockquote, .card article blockquote + blockquote, .card article blockquote:has(+ blockquote) { padding-block: 18px; border-radius: 0; }
+.card article blockquote, .card article blockquote + blockquote, .card article blockquote:has(+ blockquote) { padding-block: .85em; border-radius: 0; }
 .card article blockquote + blockquote { margin-top: 0; }
-.card article > blockquote:first-child { margin-top: -26px; padding-top: 26px; }
-.card article .ask { margin-bottom: 5px; }
-.card article cite { margin-top: 6px; font-size: 14.5px; line-height: 25px; }
-.card article :is(ol, ul) { padding-left: 26px; }
-.card article li + li { margin-top: 8px; }
-.card article img { display: block; height: auto; margin-inline: auto; }
+.card:not(.cover) article > blockquote:first-child { margin-top: -48px; padding-top: 48px; }
+.card article .ask { margin-bottom: .2em; }
+.card article cite { margin-top: .2em; font-size: .88em; line-height: 1.7; }
+.card article :is(ol, ul) { padding-left: 1.6em; }
+.card article li + li { margin-top: .35em; }
+.card article li:lang(zh) { text-align: justify; }
+.card article img { display: block; margin-inline: auto; }
+/* 封面：横幅只占顶上一条，下面是第几篇和标题，接着就是正文 */
 .cover { padding-top: 0; }
-.cover .sky { display: block; height: 214px; min-height: 0; margin: 0 -22px; padding: 46px 0 0; }
-.cover .sky:lang(en) { height: 184px; padding-top: 32px; }
-.cover .title { font-size: 43px; }
-.cover .title span { justify-content: center; }
-.cover .edge { height: 34px; }
-.cover .big { margin-top: 20px; font-weight: 700; line-height: 1.25; }
-.cover .sub { margin-top: 4px; font-size: 18px; line-height: 26px; }
-.cover .ai { display: block; margin-top: 2px; color: var(--soft); font-size: 13px; line-height: 20px; }
+.cover .sky { display: block; height: 150px; min-height: 0; margin: 0 -44px; padding: 34px 44px 0; }
+.cover .title { font-size: 48px; }
+.cover .edge { height: 38.4px; }
+.cover > .no { margin-top: 26px; color: var(--link); font-size: 34px; font-weight: 700; line-height: 1.4; }
+.cover .big { margin-top: 2px; font-weight: 700; line-height: 1.25; }
+.cover .sub { margin-top: 4px; font-size: 28px; line-height: 40px; }
+.cover .ai { display: block; margin-top: 2px; color: var(--soft); font-size: 21px; line-height: 32px; }
 .cover .ai a { color: inherit; }
-.cover article { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.cover article { margin-top: 24px; padding-top: 26px; border-top: 2px solid var(--line); }
 /* 每张底部的标识 */
-.sign { position: absolute; inset: 460px 22px auto; padding: 10px 0 0 40px; border-top: 1px solid var(--line); color: var(--soft); font: 11px/15px var(--latin); }
-.sign img { position: absolute; top: 9px; left: 0; width: 31px; height: 31px; }
-.sign b { color: var(--text); font-size: 13px; font-weight: 700; }
-.sign span { margin-left: 7px; }
-.sign i { position: absolute; top: 10px; right: 0; font-size: 12px; font-style: normal; }
+.sign { position: absolute; inset: 932px 44px auto; padding: 15px 0 0 72px; border-top: 2px solid var(--line); color: var(--soft); font: 20px/28px var(--latin); }
+.sign img { position: absolute; top: 14px; left: 0; width: 58px; height: 58px; }
+.sign b { color: var(--text); font-size: 24px; font-weight: 700; }
+.sign span { margin-left: 12px; }
+.sign .no { position: absolute; top: 15px; right: 0; color: var(--head); font-family: var(--han); font-weight: 700; text-align: right; }
+.sign .no:lang(en) { font-family: var(--latin); }
+.sign i { color: var(--soft); font-family: var(--latin); font-style: normal; font-weight: 400; }
