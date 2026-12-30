@@ -9,7 +9,10 @@ SITE = ORIGIN + "/sunxue"
 X_URL, REPO = "https://x.com/imseymourskye", "https://github.com/heyseymoursky/sunxue"
 AVATAR = "https://github.com/heyseymoursky.png"
 DATES = {"00": "2026-12-29", "01": "2026-12-30"}  # 每篇的发布日期
-TWEETS = {"00": "https://x.com/imseymourskye/status/2137704728775754129"}  # 每篇的原推文，发布后再填
+TWEETS = {  # 每篇的原推文，发布后再填
+    "00": "https://x.com/imseymourskye/status/2137704728775754129",
+    "01": "https://x.com/imseymourskye/status/2138065796131930174",
+}
 FONTS = ("https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700"
          "&family=Noto+Serif+SC:wght@400..700&family=ZCOOL+KuaiLe&display=swap")
 
